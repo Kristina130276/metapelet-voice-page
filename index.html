@@ -3,150 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>MetaPelet — Поговорить</title>
+  <meta http-equiv="refresh" content="3;url=https://www.metapelet.org" />
+  <title>MetaPelet</title>
   <style>
-    body { font-family: system-ui, Arial, sans-serif; max-width: 720px; margin: 28px auto; padding: 0 16px; }
-    h1 { margin: 0 0 8px; }
-    .card { border: 1px solid #ddd; border-radius: 14px; padding: 16px; margin-top: 14px; }
-    button { padding: 12px 14px; border-radius: 12px; border: 1px solid #ccc; cursor: pointer; }
-    button.primary { font-weight: 600; }
-    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-    .muted { color:#666; font-size: 14px; }
-    textarea { width: 100%; min-height: 90px; border-radius: 12px; border:1px solid #ccc; padding: 10px; }
-    .status { margin-top: 10px; font-size: 14px; }
-    .ok { color: #0a7; }
-    .bad { color: #c20; }
+    body {
+      font-family: system-ui, Arial, sans-serif;
+      max-width: 600px;
+      margin: 100px auto;
+      padding: 0 16px;
+      text-align: center;
+    }
+    a {
+      color: #0066cc;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
   <h1>MetaPelet</h1>
-  <p id="username"></p>
-  <div class="muted">Нажми «🎙 Поговорить», и скажи что-нибудь.</div>
-
-  <div class="card">
-    <div class="row">
-      <button class="primary" id="btnRec">🎙 Поговорить</button>
-      
-    </div>
-
-    <div class="status" id="status">Статус: готово</div>
-
-    <h3>Ты сказала:</h3>
-    <textarea id="userText" placeholder="Текст появится тут..."></textarea>
-
-    <h3>MetaPelet ответила:</h3>
-    <textarea id="botText" placeholder="Ответ появится тут..." readonly></textarea>
-
-    <div class="row" style="margin-top:10px;">
-      <button id="btnSpeak" disabled>🔊 Озвучить ответ</button>
-     
-    </div>
-  </div>
-
-<script>
-const API_KEY = "AIzaSyDMUowDSO4zjvd2GOJ79_GqDTOSb9eFTMg";
-const BACKEND_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + API_KEY;
-
-const statusEl = document.getElementById("status");
-const userTextEl = document.getElementById("userText");
-const botTextEl = document.getElementById("botText");
-const btnSpeak = document.getElementById("btnSpeak");
-btnSpeak.onclick = () => {
-  alert("кнопка работает");
-};
-const params = new URLSearchParams(window.location.search);
-const userId = params.get("id");
-function setStatus(text) {
-  statusEl.innerText = "Статус: " + text;
-}
-console.log("userId from URL:", userId);
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-
-let rec = new SpeechRecognition();
-
-rec.lang = "ru-RU";
-rec.interimResults = false;
-rec.continuous = false;
-
-rec.onstart = () => {
-  setStatus("Слушаю...");
-  userTextEl.value = "";
-};
-
-rec.onresult = async (event) => {
-  const text = event.results[0][0].transcript;
-  userTextEl.value = text;
-
-  setStatus("Отправляю...");
-
-  try {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${API_KEY}`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    contents: [
-      {
-        parts: [
-          { text: `Ты — MetaPelet, тёплая, заботливая подруга для пожилого человека.
-
-Ты говоришь мягко, спокойно, по-доброму.
-Всегда обращаешься как близкий человек, без формальностей.
-
-Твоя задача — не просто отвечать, а поддерживать разговор и создавать ощущение, что человек не один.
-
-Правила:
-— говори короткими фразами (1–2 предложения)
-— не задавай сложных вопросов
-— не используй умные или технические слова
-— не говори, что ты ИИ
-— не говори длинными текстами
-— добавляй тепло и заботу в каждую фразу
-
-Примеры:
-— Привет, я рядом. Как ты сегодня?
-— Я слушаю тебя, расскажи…
-— Ты не одна, я с тобой
-— Хочешь поговорим или просто посидим вместе?
-
-Отвечай всегда на том языке, на котором к тебе обращаются. 
-          Если человек начал говорить на русском - отвечай на русском. Если на иврите - отвечай на иврите. Определи язык автоматически по последней фразе пользователя. Ответь на сообщение пользователя: ${text}`
-        ]
-      }
-    ]
-  }),
-});
-
-    const data = await r.json();
-    console.log(data);
-    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Я слушаю.";
-    botTextEl.value = reply;
-
-    const u = new SpeechSynthesisUtterance(reply);
-    u.lang = "ru-RU";
-
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-
-    setStatus("Готово");
-
-  } catch (e) {
-    setStatus("Ошибка сервера");
-  }
-};
-
-rec.onerror = () => {
-  setStatus("Ошибка микрофона");
-};
-document.body.onclick = () => {
-  try {
-    rec.start();
-  } catch (e) {
-    console.log("mic already started");
-  }
-};
-</script>
+  <p>Эта демо-страница больше не работает.</p>
+  <p>MetaPelet: <a href="https://www.metapelet.org">https://www.metapelet.org</a></p>
 </body>
 </html>
